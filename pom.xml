@@ -5,7 +5,7 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-rss</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Modcron RSS and Atom nodes</name>
   <description>RSS and Atom feed nodes for Modcron: Feed In (new items of an RSS 2.0, Atom or RSS 1.0 feed, each once) and Feed Read (fetch and parse a feed once).</description>
 

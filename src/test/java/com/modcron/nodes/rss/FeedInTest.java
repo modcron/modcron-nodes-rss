@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.modcron.nodes.rss;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.modcron.kit.PollingTrigger;
+import com.modcron.node.Context;
+import com.modcron.node.Message;
+import com.modcron.testing.NodeHarness;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+class FeedInTest {
+  Site site;
+
+  static final String D1 = "Mon, 01 Dec 2026 10:00:00 GMT";
+  static final String D2 = "Tue, 02 Dec 2026 10:00:00 GMT";
+  static final String D3 = "Wed, 03 Dec 2026 10:00:00 GMT";
+
+  @BeforeEach
+  void site() throws Exception {
+    site = new Site();
+  }
+
+  @AfterEach
+  void close() {
+    site.close();
+  }
+
+  static List<String> titles(NodeHarness h) {
+    return h.received("out").stream().map(m -> m.payload().path("title").asString()).toList();
+  }
+
+  /** One more look: the clock moves a whole interval and the poll it sets off is waited for. */
+  static void look(NodeHarness h) {
+    Rounds.advance(h, Duration.ofMinutes(15));
+  }
+
+  Map<String, Object> everything() {
+    return Map.of("firstLook", "everything");
+  }
+
+  @Test
+  void firstLookFromNowSendsNothingAndLaterItemsAreSentOnce() {
+    site.feed.set(Site.rss(Site.item("Two", "https://example.org/2", "g2", D2), Site.item("One", "https://example.org/1", "g1", D1)));
+    try (NodeHarness h = Rounds.started(site.in(Map.of()))) {
+      assertThat(titles(h)).isEmpty();
+      assertThat(h.log()).anyMatch(l -> l.contains("none is sent, only what comes after"));
+      look(h);
+      assertThat(titles(h)).isEmpty();
+      site.feed.set(Site.rss(Site.item("Three", "https://example.org/3", "g3", D3), Site.item("Two", "https://example.org/2", "g2", D2), Site.item("One", "https://example.org/1", "g1", D1)));
+      look(h);
+      look(h);
+      assertThat(titles(h)).containsExactly("Three");
+    }
+  }
+
+  @Test
+  void firstLookEverythingSendsOldestFirstWhateverOrderTheFeedListsThem() {
+    site.feed.set(Site.rss(Site.item("Three", "https://example.org/3", "g3", D3), Site.item("One", "https://example.org/1", "g1", D1), Site.item("Two", "https://example.org/2", "g2", D2)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("One", "Two", "Three");
+    }
+  }
+
+  @Test
+  void anItemWithNoGuidIsToldByItsLink() {
+    site.feed.set(Site.rss(Site.item("A", "https://example.org/a", null, D1)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("A");
+      assertThat(h.received("out").getFirst().payload().path("id").asString()).isEqualTo("https://example.org/a");
+      site.feed.set(Site.rss(Site.item("B", "https://example.org/b", null, D2), Site.item("A", "https://example.org/a", null, D1)));
+      look(h);
+      assertThat(titles(h)).containsExactly("A", "B");
+    }
+  }
+
+  @Test
+  void anItemWithNeitherGuidNorLinkIsToldByItsTitleAndDate() {
+    String same = Site.item("Same title", null, null, D1);
+    String other = Site.item("Other title", null, null, D1);
+    site.feed.set(Site.rss(same, other));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactlyInAnyOrder("Same title", "Other title");
+      assertThat(h.received("out").getFirst().payload().path("id").asString()).startsWith("hash:");
+      look(h);
+      look(h);
+      assertThat(titles(h)).hasSize(2); // each once, though the feed is read again
+    }
+  }
+
+  @Test
+  void anItemThatChangesLaterIsNotSentAgain() {
+    site.feed.set(Site.rss(Site.item("Original title", "https://example.org/a", "g1", D1)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("Original title");
+      site.feed.set(Site.rss(Site.item("Corrected title", "https://example.org/a", "g1", D2)));
+      look(h);
+      look(h);
+      assertThat(titles(h)).containsExactly("Original title");
+    }
+  }
+
+  @Test
+  void theSameGuidTwiceInOneFeedIsOneItem() {
+    site.feed.set(Site.rss(Site.item("First", "https://example.org/a", "g1", D2), Site.item("Again", "https://example.org/a2", "g1", D1)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("First");
+    }
+  }
+
+  @Test
+  void oddDateFormatsAreReadOrLeftNullAndNeverStopAnItem() {
+    site.feed.set(Site.rss(
+        Site.item("Zone name", null, "g1", "Mon, 01 Dec 2026 10:00:00 EST"),
+        Site.item("No seconds", null, "g2", "Mon, 01 Dec 2026 10:00 GMT"),
+        Site.item("Two digit year", null, "g3", "Mon, 01 Dec 26 10:00:00 +0100"),
+        Site.item("Offset", null, "g4", "Mon, 01 Dec 2026 10:00:00 +0530"),
+        Site.item("W3C", null, "g5", "2026-12-01T10:00:00Z"),
+        Site.item("Not a date", null, "g6", "last Tuesday, probably"),
+        Site.item("Empty date", null, "g7", "")));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).hasSize(7);
+      Map<String, JsonNode> byTitle = new java.util.HashMap<>();
+      h.received("out").forEach(m -> byTitle.put(m.payload().path("title").asString(), m.payload()));
+      assertThat(byTitle.get("Zone name").path("published").asString()).isEqualTo("2026-12-01T15:00:00Z");
+      assertThat(byTitle.get("Offset").path("published").asString()).isEqualTo("2026-12-01T04:30:00Z");
+      assertThat(byTitle.get("W3C").path("published").asString()).isEqualTo("2026-12-01T10:00:00Z");
+      assertThat(byTitle.get("Not a date").path("published").isNull()).isTrue();
+      assertThat(byTitle.get("Empty date").path("published").isNull()).isTrue();
+      // whatever Rome made of the others, it is a date or null, never an error
+      for (String t : List.of("No seconds", "Two digit year")) {
+        JsonNode p = byTitle.get(t).path("published");
+        assertThat(p.isNull() || p.asString().endsWith("Z")).isTrue();
+      }
+    }
+  }
+
+  @Test
+  void whenSomeItemsHaveNoDateTheFeedsOwnOrderIsKept() {
+    site.feed.set(Site.rss(Site.item("Newest", null, "g3", null), Site.item("Middle", null, "g2", D2), Site.item("Oldest", null, "g1", null)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("Oldest", "Middle", "Newest"); // reversed, as the feed lists newest first
+    }
+  }
+
+  @Test
+  void anAtomFeedIsReadAndToldByItsIds() {
+    site.feed.set(Site.atom(
+        Site.entry("Second post", "tag:example.org,2026:2", "2026-12-02T10:00:00Z"),
+        Site.entry("First post", "tag:example.org,2026:1", "2026-12-01T10:00:00+01:00"),
+        Site.entry("No date post", "tag:example.org,2026:0", null)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      List<Message> got = h.received("out");
+      assertThat(got).hasSize(3);
+      JsonNode first = got.stream().filter(m -> m.payload().path("title").asString().equals("First post")).findFirst().get().payload();
+      assertThat(first.path("id").asString()).isEqualTo("tag:example.org,2026:1");
+      assertThat(first.path("updated").asString()).isEqualTo("2026-12-01T09:00:00Z");
+      assertThat(first.path("link").asString()).isEqualTo("https://example.org/First-post");
+      assertThat(first.path("summary").asString()).isEqualTo("About First post");
+      assertThat(first.path("feed").path("title").asString()).isEqualTo("Atom feed");
+      assertThat(first.path("feed").path("format").asString()).isEqualTo("atom_1.0");
+      look(h);
+      assertThat(titles(h)).hasSize(3);
+    }
+  }
+
+  @Test
+  void anRss1FeedIsReadAndToldByItsAboutAddress() {
+    site.feed.set(Site.rdf(
+        new String[] {"Older", "https://example.org/older", "2026-12-01"},
+        new String[] {"Newer", "https://example.org/newer", "2026-12-02T08:00:00Z"},
+        new String[] {"Undated", "https://example.org/undated", null}));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactlyInAnyOrder("Older", "Newer", "Undated");
+      JsonNode newer = h.received("out").stream().filter(m -> m.payload().path("title").asString().equals("Newer")).findFirst().get().payload();
+      assertThat(newer.path("id").asString()).isEqualTo("https://example.org/newer");
+      assertThat(newer.path("published").asString()).isEqualTo("2026-12-02T08:00:00Z");
+      assertThat(newer.path("feed").path("format").asString()).isEqualTo("rss_1.0");
+    }
+  }
+
+  @Test
+  void theFullTextOfAnRssItemComesFromContentEncoded() {
+    site.feed.set("<?xml version=\"1.0\"?><rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"
+        + "<channel><title>T</title><link>https://example.org/</link><description>d</description>"
+        + "<item><title>Full</title><guid>g1</guid><description>short</description>"
+        + "<content:encoded><![CDATA[<p>The <b>whole</b> story</p>]]></content:encoded>"
+        + "<dc:creator>Ada</dc:creator><category>a</category><category>b</category>"
+        + "<enclosure url=\"https://example.org/a.mp3\" length=\"123\" type=\"audio/mpeg\"/></item></channel></rss>");
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      JsonNode p = h.received("out").getFirst().payload();
+      assertThat(p.path("summary").asString()).isEqualTo("short");
+      assertThat(p.path("content").asString()).isEqualTo("<p>The <b>whole</b> story</p>");
+      assertThat(p.path("authors").get(0).asString()).isEqualTo("Ada");
+      assertThat(p.path("categories")).hasSize(2);
+      assertThat(p.path("enclosures").get(0).path("url").asString()).isEqualTo("https://example.org/a.mp3");
+      assertThat(p.path("enclosures").get(0).path("length").asLong()).isEqualTo(123);
+      assertThat(p.path("enclosures").get(0).path("type").asString()).isEqualTo("audio/mpeg");
+    }
+  }
+
+  @Test
+  void aRestartOrAnUpgradeLosesAndRepeatsNothing() {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("One");
+      h.restart(); // as a server restart or an upgrade does: node context stays
+      Rounds.quiet();
+      site.feed.set(Site.rss(Site.item("Two", null, "g2", D2), Site.item("One", null, "g1", D1)));
+      look(h);
+      look(h);
+      assertThat(titles(h)).containsExactly("One", "Two");
+      JsonNode place = h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY);
+      assertThat(place.path("v").asInt()).isEqualTo(1);
+      assertThat(place.path("seen")).hasSize(2);
+    }
+  }
+
+  @Test
+  void aNewAddressIsAFirstLookNotAFloodFromTheOldPlace() throws Exception {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    try (NodeHarness h = Rounds.started(site.in(Map.of()))) {
+      assertThat(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY).path("seen")).hasSize(1);
+    }
+    // another address (same feed here) is not read from the place of the first one
+    try (Site other = new Site()) {
+      other.feed.set(Site.rss(Site.item("Elsewhere", null, "x1", D1)));
+      NodeHarness.Builder b = other.in(Map.of());
+      try (NodeHarness h = Rounds.started(b)) {
+        assertThat(titles(h)).isEmpty();
+        assertThat(h.log()).anyMatch(l -> l.contains("First look at"));
+      }
+    }
+  }
+
+  @Test
+  void anUnchangedFeedIsAskedAboutNotFetched() {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    site.etag.set("\"v1\"");
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("One");
+      look(h);
+      look(h);
+      var seen = site.fake.seen("GET", "/feed.xml");
+      assertThat(seen.getFirst().header("If-None-Match")).isNull();
+      assertThat(seen.get(1).header("If-None-Match")).isEqualTo("\"v1\"");
+      assertThat(titles(h)).containsExactly("One");
+      // the feed changes and the validator with it
+      site.feed.set(Site.rss(Site.item("Two", null, "g2", D2), Site.item("One", null, "g1", D1)));
+      site.etag.set("\"v2\"");
+      look(h);
+      assertThat(titles(h)).containsExactly("One", "Two");
+      look(h);
+      assertThat(site.fake.seen("GET", "/feed.xml").getLast().header("If-None-Match")).isEqualTo("\"v2\"");
+    }
+  }
+
+  @Test
+  void lastModifiedIsUsedWhenThereIsNoEtag() {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    site.lastModified.set("Wed, 03 Dec 2026 10:00:00 GMT");
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      look(h);
+      assertThat(site.fake.seen("GET", "/feed.xml").getLast().header("If-Modified-Since")).isEqualTo("Wed, 03 Dec 2026 10:00:00 GMT");
+      assertThat(titles(h)).containsExactly("One");
+    }
+  }
+
+  @Test
+  void aMovedFeedIsFollowedFromTheOldAddress() {
+    site.fake.on("GET", "/old.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(301, "").header("Location", "/feed.xml"));
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/old.xml", "firstLook", "everything")))) {
+      assertThat(titles(h)).containsExactly("One");
+      assertThat(h.log()).anyMatch(l -> l.contains("has moved for good"));
+    }
+  }
+
+  @Test
+  void redirectsThatNeverEndFailTheTriggerInWordsAfterFiveLooks() {
+    site.fake.on("GET", "/a.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(302, "").header("Location", "/b.xml"));
+    site.fake.on("GET", "/b.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(302, "").header("Location", "/a.xml"));
+    try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/a.xml")))) {
+      for (int i = 0; i < 6; i++) {
+        look(h);
+      }
+      assertThat(h.log()).anyMatch(l -> l.contains("moved more than 5 times"));
+      assertThat(site.fake.seen("GET", "/a.xml").size()).isLessThan(40);
+    }
+  }
+}

@@ -16,7 +16,7 @@ final class Help {
 
   static final String SIGN_IN =
       "Optional. A Feed sign-in service: a user name and password, a bearer token, or a key sent as a"
-          + " query parameter, kept in the secrets store and never saved in the feed address. Use it for"
+          + " query parameter, kept in the server's encrypted secrets file and never saved in the feed address. Use it for"
           + " anything secret in a feed's address. It is sent only to the host named in the address, never"
           + " to a host a redirect leads to.";
 

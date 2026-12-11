@@ -9,7 +9,7 @@ import com.modcron.node.ServiceType;
 
 /**
  * How to sign in to a feed that is not public: a user name and password, a bearer token, or a key
- * sent as a query parameter. Kept in the secrets store, never in a node's feed address. It is sent
+ * sent as a query parameter. Kept in the server's encrypted secrets file, never in a node's feed address. It is sent
  * only to the host of the feed address the node was given, never to the host a redirect leads to.
  */
 @ServiceType(
@@ -27,7 +27,7 @@ public record FeedSignIn(
     @Field(
             label = "Password",
             kind = FieldKind.SECRET,
-            help = "The password for the user name. Kept in the secrets store; never in a log line or an error.")
+            help = "The password for the user name. Kept in the server's encrypted secrets file; never in a log line or an error.")
         String password,
     @Field(
             label = "Bearer token",

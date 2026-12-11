@@ -20,7 +20,7 @@ One Modcron message per new item, oldest first, each once. It looks at the feed 
 | Field | Meaning |
 |---|---|
 | Feed address | `http://` or `https://`. A moved feed is followed (up to 5 redirects, never from https to http). A user name or password in the address is refused. Put nothing secret in the address (it is saved in the node's settings): use *Feed sign-in*. |
-| Feed sign-in | Optional. A **Feed sign-in** service (`feed-sign-in`): a user name and password, a bearer token, or a key sent as a query parameter (name, and its value as a secret), kept in the secrets store and added at call time. Sent only to the host named in the address, never to the host a redirect leads to. |
+| Feed sign-in | Optional. A **Feed sign-in** service (`feed-sign-in`): a user name and password, a bearer token, or a key sent as a query parameter (name, and its value as a secret), kept in the server's encrypted secrets file and added at call time. Sent only to the host named in the address, never to the host a redirect leads to. |
 | Check every (minutes) | 1 to 1440; default 15 |
 | First look | **From now** (default): the items the feed already has are taken as seen and none is sent. **Everything**: all of them are sent, oldest first (the newest 1,000 at most). It has no effect once the node has a saved place; a new address is a first look again. |
 | Largest feed (MiB) | 1 to 10; default 1. A larger feed is refused in words. |

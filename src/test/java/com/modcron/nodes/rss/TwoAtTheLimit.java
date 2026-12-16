@@ -72,13 +72,13 @@ public final class TwoAtTheLimit {
       Answer a = feed("a", 950); // ~1 MB: the default largest
       Answer b = feed("b", 950);
       Answer c = feed("c", 10_400); // ~10 MB: the largest that can be set
-      System.out.println("Feeds of " + (a.body().length >> 10) + " KiB, " + (b.body().length >> 10) + " KiB and "
+      System.out.println("Feeds of " + (a.body().length >> 10) + " KB, " + (b.body().length >> 10) + " KB and "
           + (c.body().length >> 10) + " KiB");
       fake.on("GET", "/a.xml", s -> a);
       fake.on("GET", "/b.xml", s -> b);
       fake.on("GET", "/c.xml", s -> c);
       try (SmallServer server = SmallServer.start(FeedIn.class, FeedRead.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.node("a", "feed-in", Map.of("url", fake.base() + "/a.xml", "firstLook", "everything", "pollMinutes", 1)).toSink("a", "out");
         server.node("b", "feed-in", Map.of("url", fake.base() + "/b.xml", "firstLook", "everything", "pollMinutes", 1)).toSink("b", "out");
         server.node("once", "rss-limit-once", Map.of());
@@ -121,7 +121,7 @@ public final class TwoAtTheLimit {
         }
         System.out.println("Feed In a sent " + fromA + " of " + ITEMS + ", Feed In b " + fromB + " of " + ITEMS
             + (inOrder ? ", in order" : ", NOT in order"));
-        System.out.println("Feed Read of the 10 MiB feed gave " + read);
+        System.out.println("Feed Read of the 10 MB feed gave " + read);
         ok = fromA == ITEMS && fromB == ITEMS && inOrder && readOk;
       }
     }

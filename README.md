@@ -9,7 +9,7 @@ RSS and Atom plugin for [Modcron](https://github.com/modcron): **Feed In**, a tr
 | Plugin id | `modcron-nodes-rss` |
 | Node types | `feed-in` (trigger), `feed-read` |
 | Service types | `feed-sign-in` (optional) |
-| Palette category | RSS |
+| Palette group | Web (`web`) |
 | Needs | Modcron Node API 0.5 or newer (`host.httpClient(TlsTrust)`, `host.simulating()`) |
 | Formats | RSS 2.0 (and 0.9x), Atom 1.0, RSS 1.0 (RDF) |
 

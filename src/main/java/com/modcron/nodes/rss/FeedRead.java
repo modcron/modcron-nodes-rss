@@ -26,7 +26,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "feed-read",
     name = "Feed Read",
-    category = "rss",
+    category = "web",
     icon = "rss",
     simulateSafe = true,
     description =

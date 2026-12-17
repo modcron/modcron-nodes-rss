@@ -26,7 +26,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "feed-in",
     name = "Feed In",
-    category = "rss",
+    category = "web",
     icon = "rss",
     takesOutsideInput = true,
     description =

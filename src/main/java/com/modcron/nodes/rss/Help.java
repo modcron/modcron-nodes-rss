@@ -21,8 +21,8 @@ final class Help {
           + " to a host a redirect leads to.";
 
   static final String MAX_MIB =
-      "The largest feed read, in MiB: 1 to 10. A larger feed is refused in words. Reading a feed"
-          + " holds about 4 times its size, and 2 KiB for each item it lists, in the server's"
+      "The largest feed read, in MB: 1 to 10. A larger feed is refused in words. Reading a feed"
+          + " holds about 4 times its size, and 2 KB for each item it lists, in the server's"
           + " working memory while it is read; a feed of more than 5000 items is refused.";
 
   static final String FORMATS =

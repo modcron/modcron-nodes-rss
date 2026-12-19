@@ -73,7 +73,7 @@ public final class TwoAtTheLimit {
       Answer b = feed("b", 950);
       Answer c = feed("c", 10_400); // ~10 MB: the largest that can be set
       System.out.println("Feeds of " + (a.body().length >> 10) + " KB, " + (b.body().length >> 10) + " KB and "
-          + (c.body().length >> 10) + " KiB");
+          + (c.body().length >> 10) + " KB");
       fake.on("GET", "/a.xml", s -> a);
       fake.on("GET", "/b.xml", s -> b);
       fake.on("GET", "/c.xml", s -> c);

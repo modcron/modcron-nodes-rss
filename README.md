@@ -23,7 +23,7 @@ One Modcron message per new item, oldest first, each once. It looks at the feed 
 | Feed sign-in | Optional. A **Feed sign-in** service (`feed-sign-in`): a user name and password, a bearer token, or a key sent as a query parameter (name, and its value as a secret), kept in the server's encrypted secrets file and added at call time. Sent only to the host named in the address, never to the host a redirect leads to. |
 | Check every (minutes) | 1 to 1440; default 15 |
 | First look | **From now** (default): the items the feed already has are taken as seen and none is sent. **Everything**: all of them are sent, oldest first (the newest 1,000 at most). It has no effect once the node has a saved place; a new address is a first look again. |
-| Largest feed (MiB) | 1 to 10; default 1. A larger feed is refused in words. |
+| Largest feed (MB) | 1 to 10; default 1. A larger feed is refused in words. |
 
 **New items.** An item is told from the others by its **guid** (Atom: `id`), else its **link**, else a short name made from its title, date, summary and content. It is sent the first time its key is not in what the node has seen. An item that changes later (same key) is **not** sent again ([why](docs/adr/0001-an-item-is-new-by-its-key-alone.md)). The place is saved only after the items were sent, and survives restarts and upgrades. Each look sends the feed's `ETag` and `Last-Modified` back, so an unchanged feed costs a 304 and nothing more.
 
@@ -56,7 +56,7 @@ Fetches a feed once for each Modcron message and writes it to the *Result path* 
 ## Limits and safety
 
 - **External entities are off.** The parser is [Rome](https://github.com/rometools/rome) (Apache-2.0), told to refuse any DOCTYPE, so no entity is ever read ([why](docs/adr/0003-a-feed-with-a-doctype-is-refused.md)). Old RSS 0.91 feeds that carry one are refused in words.
-- **Size is bounded.** A feed is read up to *Largest feed* (also when it was sent zipped), counted in the server's working memory. A feed of more than 5,000 items is refused. Reading holds about 4 times the feed's size plus 2 KiB for each item in working memory. On the smallest server (a 128 MB heap, 16 MiB of working memory) two feeds of 1 MiB and 1,000 items are read at once; a 10 MiB feed is refused there in words ("asked for 42.9 MiB of working memory …"), and read on a larger server.
+- **Size is bounded.** A feed is read up to *Largest feed* (also when it was sent zipped), counted in the server's working memory. A feed of more than 5,000 items is refused. Reading holds about 4 times the feed's size plus 2 KB for each item in working memory. On the smallest server (a 128 MB heap, 16 MB of working memory) two feeds of 1 MB and 1,000 items are read at once; a 10 MB feed is refused there in words ("asked for 42.9 MB of working memory …"), and read on a larger server.
 - **House rules.** Calls go through the plugin kit's client: a 429 is waited out, a lost connection or a 5xx is tried again (a read is safe to repeat), answers are capped, the server's outbound proxy and trust are used.
 - **Redirects** are followed by the plugin itself, up to 5, and never from https to http ([why](docs/adr/0002-redirects-are-followed-by-the-plugin.md)).
 - **Not in this version:** Atom/RSS `updated` as a reason to send an item again, RSS 0.91 feeds with a DOCTYPE, and feeds of more than 5,000 items.

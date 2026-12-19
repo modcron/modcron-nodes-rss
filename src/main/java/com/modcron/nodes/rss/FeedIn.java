@@ -83,7 +83,7 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
                       + " It has no effect once the node has a saved place.")
           String firstLook,
       @Field(
-              label = "Largest feed (MiB)",
+              label = "Largest feed (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "1",
               help = Help.MAX_MIB)
@@ -104,7 +104,7 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
       problems.add(Problem.error("pollMinutes", "From 1 to 1440 minutes."));
     }
     if (c.maxMib() != null && (c.maxMib() < 1 || c.maxMib() > FeedRead.MAX_MIB)) {
-      problems.add(Problem.error("maxMib", "From 1 to " + FeedRead.MAX_MIB + " MiB."));
+      problems.add(Problem.error("maxMib", "From 1 to " + FeedRead.MAX_MIB + " MB."));
     }
     Problem plain = Support.plainHttpSignIn(c.signIn(), c.url());
     if (plain != null) {

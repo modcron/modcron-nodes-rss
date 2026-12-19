@@ -71,7 +71,7 @@ public class FeedRead implements ProcessNode<FeedRead.Config> {
               help = "The most items written: 1 to " + MAX_ITEMS + ". The feed's first items, as it lists them.")
           Integer maxItems,
       @Field(
-              label = "Largest feed (MiB)",
+              label = "Largest feed (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "1",
               help = Help.MAX_MIB)
@@ -138,7 +138,7 @@ public class FeedRead implements ProcessNode<FeedRead.Config> {
       problems.add(Problem.error("maxItems", "From 1 to " + MAX_ITEMS + "."));
     }
     if (c.maxMib() != null && (c.maxMib() < 1 || c.maxMib() > MAX_MIB)) {
-      problems.add(Problem.error("maxMib", "From 1 to " + MAX_MIB + " MiB."));
+      problems.add(Problem.error("maxMib", "From 1 to " + MAX_MIB + " MB."));
     }
     Problem plain = Support.plainHttpSignIn(c.signIn(), c.url());
     if (plain != null) {

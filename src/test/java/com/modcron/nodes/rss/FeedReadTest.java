@@ -282,7 +282,7 @@ class FeedReadTest {
     assertThat(zipped.size()).isLessThan(100_000); // small on the wire, large unzipped
     var server = raw(zipped.toByteArray(), "application/xml", "gzip");
     try {
-      assertThat(refused(Map.of("url", rawUrl(server), "maxMib", 1))).contains("larger than 1 MiB once unzipped");
+      assertThat(refused(Map.of("url", rawUrl(server), "maxMib", 1))).contains("larger than 1 MB once unzipped");
     } finally {
       server.stop(0);
     }
@@ -365,7 +365,7 @@ class FeedReadTest {
     var big = FeedRead.tooLargeFor(10, draft);
     assertThat(big).isNotNull();
     assertThat(big.severity()).isEqualTo(com.modcron.node.Severity.WARNING);
-    assertThat(big.message()).contains("16 MiB").contains("refused in words");
+    assertThat(big.message()).contains("16 MB").contains("refused in words");
     assertThat(FeedRead.tooLargeFor(1, draft)).isNull();
     assertThat(FeedRead.tooLargeFor(10, null)).isNull();
   }

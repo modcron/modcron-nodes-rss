@@ -43,7 +43,7 @@ final class FeedParser {
   static final int MAX_LISTED = 5000;
 
   /**
-   * What reading this feed holds at once in the server's working memory, measured on a 128 MB heap:
+   * What reading this feed holds at once in the server's working memory, measured on a small heap:
    * about 4 times its size, and about 2 KiB for each item it lists, which Rome holds whole whatever
    * is kept (the entries kept are bounded too).
    *

@@ -56,7 +56,7 @@ Fetches a feed once for each Modcron message and writes it to the *Result path* 
 ## Limits and safety
 
 - **External entities are off.** The parser is [Rome](https://github.com/rometools/rome) (Apache-2.0), told to refuse any DOCTYPE, so no entity is ever read ([why](docs/adr/0003-a-feed-with-a-doctype-is-refused.md)). Old RSS 0.91 feeds that carry one are refused in words.
-- **Size is bounded.** A feed is read up to *Largest feed* (also when it was sent zipped), counted in the server's working memory. A feed of more than 5,000 items is refused. Reading holds about 4 times the feed's size plus 2 KB for each item in working memory. On the smallest server (a 128 MB heap, 16 MB of working memory) two feeds of 1 MB and 1,000 items are read at once; a 10 MB feed is refused there in words ("asked for 42.9 MB of working memory …"), and read on a larger server.
+- **Size is bounded.** A feed is read up to *Largest feed* (also when it was sent zipped), counted in the server's working memory. A feed of more than 5,000 items is refused. Reading holds about 4 times the feed's size plus 2 KB for each item in working memory. On a server with little working memory a feed too large for it is refused in words ("asked for … of working memory …"), and it can be read on a larger server.
 - **House rules.** Calls go through the plugin kit's client: a 429 is waited out, a lost connection or a 5xx is tried again (a read is safe to repeat), answers are capped, the server's outbound proxy and trust are used.
 - **Redirects** are followed by the plugin itself, up to 5, and never from https to http ([why](docs/adr/0002-redirects-are-followed-by-the-plugin.md)).
 - **Not in this version:** Atom/RSS `updated` as a reason to send an item again, RSS 0.91 feeds with a DOCTYPE, and feeds of more than 5,000 items.
@@ -74,7 +74,7 @@ Needs Java 26 or newer and Maven. **This repository cannot be built from outside
 mvn verify     # compile, test, package, then check the finished jar (FeedParserJarIT)
 ```
 
-The tests include the kit's poller matrix against Feed In, and a limit test in a JVM of its own at 128 MB. They take a few minutes.
+The tests include the kit's poller matrix against Feed In, and a limit test in a Java process of its own. They take a few minutes.
 
 ## Licence
 

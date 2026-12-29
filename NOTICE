@@ -9,9 +9,9 @@ Bundled in the plugin jar (shaded in and relocated under com.modcron.nodes.rss):
     Copyright 2026 Luumo Factory Limited. Apache License 2.0, the same licence as this plugin (see LICENSE).
     https://github.com/modcron/modcron-plugin-kit
 
-  Rome 2.1.0 (com.rometools:rome and rome-utils), at com.modcron.nodes.rss.lib.rometools
+  Rome 2.2.0 (com.rometools:rome and rome-utils), at com.modcron.nodes.rss.lib.rometools
     Apache License 2.0. https://github.com/rometools/rome
-    Rome 2.1.0 ships no NOTICE file of its own. Its licence text is in META-INF/LICENSES/Rome-Apache-2.0.txt.
+    Rome 2.2.0 ships no NOTICE file of its own. Its licence text is in META-INF/LICENSES/Rome-Apache-2.0.txt.
 
   JDOM 2.0.6.1 (org.jdom:jdom2), at com.modcron.nodes.rss.lib.jdom2
     Copyright 2000-2012 Jason Hunter & Brett McLaughlin. All rights reserved.
@@ -19,7 +19,7 @@ Bundled in the plugin jar (shaded in and relocated under com.modcron.nodes.rss):
     http://www.jdom.org
     The licence text is in META-INF/LICENSES/JDOM2-LICENSE.txt.
 
-  SLF4J (org.slf4j:slf4j-api 2.0.6 and slf4j-nop 2.0.20), at com.modcron.nodes.rss.lib.slf4j
+  SLF4J 2.0.20 (org.slf4j:slf4j-api and slf4j-nop), at com.modcron.nodes.rss.lib.slf4j
     Copyright (c) 2004-2022 QOS.ch. MIT License. https://www.slf4j.org
     The licence text is in META-INF/LICENSES/SLF4J-LICENSE.txt.
 

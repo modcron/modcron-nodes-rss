@@ -78,6 +78,22 @@ class FeedParserJarIT {
     }
   }
 
+  /** ROME refuses a feed past a number of namespaces; a feed with many, up to that number, still reads. */
+  @Test
+  void aFeedWithAHundredNamespacesStillReads() throws Exception {
+    StringBuilder declarations = new StringBuilder();
+    for (int i = 0; i < 100; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
+    String feed = Site.rss(Site.item("One", "https://example.org/1", "g1", "Mon, 01 Dec 2026 10:00:00 GMT"))
+        .replaceFirst("<rss", "<rss" + declarations);
+    assertThat(feed).contains("xmlns:n99=");
+    try (Isolated loader = new Isolated(jar().toURI().toURL())) {
+      Object parsed = parse(loader, feed);
+      Method entries = parsed.getClass().getDeclaredMethod("entries");
+      entries.setAccessible(true);
+      assertThat((List<?>) entries.invoke(parsed)).hasSize(1);
+    }
+  }
+
   @Test
   void noLibraryIsInTheJarUnderItsOwnName() throws Exception {
     try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar())) {

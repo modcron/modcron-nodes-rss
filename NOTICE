@@ -19,7 +19,7 @@ Bundled in the plugin jar (shaded in and relocated under com.modcron.nodes.rss):
     http://www.jdom.org
     The licence text is in META-INF/LICENSES/JDOM2-LICENSE.txt.
 
-  SLF4J 2.0.17 (org.slf4j:slf4j-api and slf4j-nop), at com.modcron.nodes.rss.lib.slf4j
+  SLF4J (org.slf4j:slf4j-api 2.0.6 and slf4j-nop 2.0.20), at com.modcron.nodes.rss.lib.slf4j
     Copyright (c) 2004-2022 QOS.ch. MIT License. https://www.slf4j.org
     The licence text is in META-INF/LICENSES/SLF4J-LICENSE.txt.
 

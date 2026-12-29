@@ -30,7 +30,7 @@
     <kit.version>0.1.0-SNAPSHOT</kit.version>
     <rome.version>2.1.0</rome.version>
     <slf4j.version>2.0.17</slf4j.version>
-    <jackson.version>3.3.0</jackson.version>
+    <jackson.version>3.3.1</jackson.version>
     <asm.version>9.11.1</asm.version>
     <pmd.version>7.30.0</pmd.version>
   </properties>

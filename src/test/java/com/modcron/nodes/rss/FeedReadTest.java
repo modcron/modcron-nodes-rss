@@ -209,6 +209,15 @@ class FeedReadTest {
   }
 
   @Test
+  void aFeedWithMoreNamespacesThanTheLimitIsRefusedInTheNodesWords() {
+    StringBuilder declarations = new StringBuilder();
+    for (int i = 0; i < 101; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
+    site.feed.set(Site.rss(Site.item("One", "https://example.org/1", "g1", D1)).replaceFirst("<rss", "<rss" + declarations));
+    assertThat(refused(Map.of()))
+        .isEqualTo("This feed declares more than 100 XML namespaces; the node reads at most 100.");
+  }
+
+  @Test
   void aFeedWithADoctypeIsRefusedInWordsAndReadsNothingFromTheFileItNames() {
     // well formed, and it names a file on this machine: nothing may be read from it
     site.feed.set("<?xml version=\"1.0\"?><!DOCTYPE rss [<!ENTITY secret SYSTEM \"file:///etc/hostname\">]>"

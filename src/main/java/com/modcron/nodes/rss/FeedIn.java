@@ -45,10 +45,11 @@ import tools.jackson.databind.node.ObjectNode;
             + " reached, 5 minutes when a change is needed and 15 minutes when the site answers that"
             + " it cannot serve now, or the check interval if that is longer. Only a refused sign-in"
             + " (401) can end the polling, and only with Check every at 1 or 2 minutes: the trigger"
-            + " tries 5 times, spread over about 22 or 38 minutes, then stops and its alarm stays."
+            + " tries 5 times, spread over about 22 minutes with 1 minute between checks, about 38"
+            + " minutes with 2, then ends its polling and its alarm stays."
             + " Correct the Feed sign-in service under Settings › Services and it goes on by itself,"
             + " with no reset; if the sign-in was right all along, reset the node. At 3 minutes or"
-            + " more it never stops: it tries at each check and the alarm says so."
+            + " more it does not end its polling at all: it tries at each check and the alarm says so."
             + " Triggered by hand, it looks at once."
             + " "
             + Help.ITEM

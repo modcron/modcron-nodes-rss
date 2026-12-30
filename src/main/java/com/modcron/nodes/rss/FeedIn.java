@@ -7,8 +7,6 @@ import com.modcron.node.DraftView;
 import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
 import com.modcron.node.MemoryLease;
-import com.modcron.node.NodeError;
-import com.modcron.node.NodeHost;
 import com.modcron.node.NodeType;
 import com.modcron.node.Problem;
 import com.modcron.node.TriggerHost;
@@ -99,24 +97,6 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
   private volatile FeedFetch fetch;
   private volatile String toldMoved;
 
-  /** The parsed feed's working memory, held while its items are being sent; else null. */
-  private volatile MemoryLease held;
-
-  /** The place saved once the items under {@link #held} are sent. */
-  private volatile JsonNode heldFor;
-
-  MemoryLease reserve(NodeHost<?> host, long bytes) throws NodeError {
-    return host.memory().reserve(bytes, FeedRead.MEMORY_WAIT);
-  }
-
-  private void release() {
-    MemoryLease lease = held;
-    held = null;
-    if (lease != null) {
-      lease.close();
-    }
-  }
-
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
     List<Problem> problems = new ArrayList<>();
@@ -160,7 +140,6 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
 
   @Override
   protected void stopping(TriggerHost<Config> host) {
-    release();
     FeedFetch f = fetch;
     if (f != null) {
       f.close();
@@ -174,7 +153,6 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
 
   @Override
   protected Trouble trouble(Throwable e) {
-    release(); // a failed round sends nothing more
     return e instanceof MustChange ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);
   }
 
@@ -182,13 +160,6 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();
-    // The kit sends a page's items after poll returns. A page with items says "more", so this call
-    // comes right after they are sent: the memory is given back, and the look is over.
-    boolean sent = held != null && heldFor.equals(poll.place());
-    release();
-    if (sent) {
-      return Page.last(List.of(), null);
-    }
     FeedAddress address;
     try {
       address = FeedAddress.parse(c.url());
@@ -208,8 +179,10 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
       if (r.notModified()) {
         return Page.last(List.of(), null);
       }
-      held = reserve(host, FeedParser.memoryFor(r.body()));
-      FeedParser.Parsed feed = FeedParser.parse(r.body(), r.contentType());
+      FeedParser.Parsed feed;
+      try (MemoryLease lease = host.memory().reserve(FeedParser.memoryFor(r.body()), FeedRead.MEMORY_WAIT)) {
+        feed = FeedParser.parse(r.body(), r.contentType());
+      }
       if (feed.listed() > feed.entries().size() && feed.entries().size() >= FeedParser.MAX_ENTRIES) {
         host.log().info("The feed lists " + Support.count(feed.listed(), "item") + ": only the newest " + FeedParser.MAX_ENTRIES + " are read");
       }
@@ -241,13 +214,7 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
       } else if (!items.isEmpty()) {
         host.log().info(Support.count(items.size(), "new item") + " in " + address.shown());
       }
-      JsonNode next = before.then(keysNow, r.etag(), r.lastModified()).toJson();
-      if (items.isEmpty()) {
-        release();
-        return Page.last(items, next);
-      }
-      heldFor = next;
-      return Page.more(items, next);
+      return Page.last(items, before.then(keysNow, r.etag(), r.lastModified()).toJson());
     }
   }
 }

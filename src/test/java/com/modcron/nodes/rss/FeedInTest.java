@@ -329,6 +329,27 @@ class FeedInTest {
   }
 
   @Test
+  void aSignInServiceWithHalfASignInAsksForAChange() {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    try (NodeHarness h =
+        Rounds.started(
+            site.in(Map.of("signIn", "s"))
+                .service("s", new FeedSignIn("ada", null, null, null, null)))) {
+      assertThat(stillTrying(h)).contains("needs a change by an operator").contains("but not both");
+    }
+  }
+
+  @Test
+  void aFeedOfTooManyItemsAsksForAChange() {
+    String[] items = new String[FeedParser.MAX_LISTED + 1];
+    java.util.Arrays.setAll(items, i -> "<item><guid>g" + i + "</guid></item>");
+    site.feed.set(Site.rss(items));
+    try (NodeHarness h = Rounds.started(site.in(Map.of("maxMib", 2)))) {
+      assertThat(stillTrying(h)).contains("needs a change by an operator").contains("The feed lists");
+    }
+  }
+
+  @Test
   void aRefusedSignInIsNotTriedForEver() {
     site.fake.on("GET", "/p.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(401, "no"));
     try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/p.xml")))) {

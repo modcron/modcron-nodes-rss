@@ -14,4 +14,8 @@ final class MustChange extends NodeError {
   MustChange(String what) {
     super(what);
   }
+
+  MustChange(String what, Throwable cause) {
+    super(what, cause);
+  }
 }

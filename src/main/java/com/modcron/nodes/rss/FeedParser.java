@@ -158,7 +158,7 @@ final class FeedParser {
       Matcher tooMany = TOO_MANY_NAMESPACES.matcher(String.valueOf(e.getMessage()));
       if (tooMany.find()) {
         String limit = tooMany.group(1);
-        throw new NodeError("This feed declares more than " + limit + " XML namespaces; the node reads at most " + limit + ".", e);
+        throw new MustChange("This feed declares more than " + limit + " XML namespaces; the node reads at most " + limit + ".", e);
       }
       throw new NodeError("The address did not give an RSS, Atom or RSS 1.0 feed: " + words(e), e);
     } catch (IllegalArgumentException e) {

@@ -350,6 +350,19 @@ class FeedInTest {
   }
 
   @Test
+  void aFeedWithTooManyNamespacesAsksForAChange() {
+    StringBuilder declarations = new StringBuilder();
+    for (int i = 0; i < 101; i++) {
+      declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
+    }
+    site.feed.set(
+        Site.rss(Site.item("One", null, "g1", D1)).replaceFirst("<rss", "<rss" + declarations));
+    try (NodeHarness h = Rounds.started(site.in(Map.of()))) {
+      assertThat(stillTrying(h)).contains("needs a change by an operator").contains("XML namespaces");
+    }
+  }
+
+  @Test
   void aRefusedSignInIsNotTriedForEver() {
     site.fake.on("GET", "/p.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(401, "no"));
     try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/p.xml")))) {

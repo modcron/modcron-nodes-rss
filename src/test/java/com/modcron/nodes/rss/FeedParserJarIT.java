@@ -94,6 +94,19 @@ class FeedParserJarIT {
     }
   }
 
+  /** The jar's own limit, not the test classpath's: one namespace past it is refused in the node's words. */
+  @Test
+  void aFeedWithAHundredAndOneNamespacesIsRefusedByTheJar() throws Exception {
+    StringBuilder declarations = new StringBuilder();
+    for (int i = 0; i < 101; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
+    String feed = Site.rss(Site.item("One", "https://example.org/1", "g1", "Mon, 01 Dec 2026 10:00:00 GMT"))
+        .replaceFirst("<rss", "<rss" + declarations);
+    try (Isolated loader = new Isolated(jar().toURI().toURL())) {
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> parse(loader, feed))
+          .hasMessage("This feed declares more than 100 XML namespaces; the node reads at most 100.");
+    }
+  }
+
   @Test
   void noLibraryIsInTheJarUnderItsOwnName() throws Exception {
     try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar())) {

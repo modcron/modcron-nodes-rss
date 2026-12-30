@@ -78,32 +78,22 @@ class FeedParserJarIT {
     }
   }
 
-  /** ROME refuses a feed past a number of namespaces; a feed with many, up to that number, still reads. */
+  /**
+   * ROME 2.2.0 on its own refuses more than 100 namespaces. That the jar reads more rests on its
+   * root rome.properties still being found beside the relocated library, which only the jar can show.
+   */
   @Test
-  void aFeedWithAHundredNamespacesStillReads() throws Exception {
+  void aFeedWithManyNamespacesIsReadByTheJar() throws Exception {
     StringBuilder declarations = new StringBuilder();
-    for (int i = 0; i < 100; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
+    for (int i = 0; i < 150; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
     String feed = Site.rss(Site.item("One", "https://example.org/1", "g1", "Mon, 01 Dec 2026 10:00:00 GMT"))
         .replaceFirst("<rss", "<rss" + declarations);
-    assertThat(feed).contains("xmlns:n99=");
+    assertThat(feed).contains("xmlns:n149=");
     try (Isolated loader = new Isolated(jar().toURI().toURL())) {
       Object parsed = parse(loader, feed);
       Method entries = parsed.getClass().getDeclaredMethod("entries");
       entries.setAccessible(true);
       assertThat((List<?>) entries.invoke(parsed)).hasSize(1);
-    }
-  }
-
-  /** The jar's own limit, not the test classpath's: one namespace past it is refused in the node's words. */
-  @Test
-  void aFeedWithAHundredAndOneNamespacesIsRefusedByTheJar() throws Exception {
-    StringBuilder declarations = new StringBuilder();
-    for (int i = 0; i < 101; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
-    String feed = Site.rss(Site.item("One", "https://example.org/1", "g1", "Mon, 01 Dec 2026 10:00:00 GMT"))
-        .replaceFirst("<rss", "<rss" + declarations);
-    try (Isolated loader = new Isolated(jar().toURI().toURL())) {
-      org.assertj.core.api.Assertions.assertThatThrownBy(() -> parse(loader, feed))
-          .hasMessage("This feed declares more than 100 XML namespaces; the node reads at most 100.");
     }
   }
 

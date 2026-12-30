@@ -3,9 +3,14 @@ package com.modcron.nodes.rss;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.modcron.kit.Page;
 import com.modcron.kit.PollingTrigger;
 import com.modcron.node.Context;
+import com.modcron.node.MemoryLease;
 import com.modcron.node.Message;
+import com.modcron.node.NodeError;
+import com.modcron.node.NodeHost;
+import com.modcron.node.NodeType;
 import com.modcron.testing.NodeHarness;
 import java.time.Duration;
 import java.util.List;
@@ -339,6 +344,42 @@ class FeedInTest {
       String alarm = h.alarm().text();
       assertThat(alarm).contains("Polling has stopped").contains("reset the node");
       assertThat(alarm.indexOf("reset the node")).isLessThan(180);
+    }
+  }
+
+  /** Feed In that notes, as each look hands over its items, whether the memory was given back. */
+  @NodeType(id = "feed-in-lease-test", name = "Feed In", category = "rss")
+  public static class LeaseIn extends FeedIn {
+    static final List<Integer> CLOSED_WITH_ITEMS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @Override
+    MemoryLease reserve(NodeHost<?> host, long bytes) throws NodeError {
+      return new CountingLease(super.reserve(host, bytes));
+    }
+
+    @Override
+    protected Page poll(Poll<Config> poll) throws Exception {
+      Page page = super.poll(poll);
+      if (!page.items().isEmpty()) {
+        CLOSED_WITH_ITEMS.add(CountingLease.CLOSED.get());
+      }
+      return page;
+    }
+  }
+
+  // guards working memory given back while the parsed feed's items were still to be sent
+  @Test
+  void theFeedsMemoryIsHeldUntilItsItemsAreSent() {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)));
+    CountingLease.CLOSED.set(0);
+    LeaseIn.CLOSED_WITH_ITEMS.clear();
+    try (NodeHarness h =
+        Rounds.started(
+            NodeHarness.of(LeaseIn.class)
+                .config(Map.of("url", site.url(), "firstLook", "everything")))) {
+      assertThat(titles(h)).containsExactly("One");
+      assertThat(LeaseIn.CLOSED_WITH_ITEMS).containsExactly(0);
+      assertThat(CountingLease.CLOSED.get()).isEqualTo(1);
     }
   }
 }

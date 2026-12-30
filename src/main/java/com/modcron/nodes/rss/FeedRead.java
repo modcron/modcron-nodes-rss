@@ -152,6 +152,10 @@ public class FeedRead implements ProcessNode<FeedRead.Config> {
     return problems;
   }
 
+  MemoryLease reserve(NodeHost<?> host, long bytes) throws NodeError {
+    return host.memory().reserve(bytes, MEMORY_WAIT);
+  }
+
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
     Config c = host.config();
@@ -166,10 +170,10 @@ public class FeedRead implements ProcessNode<FeedRead.Config> {
     try (FeedFetch fetch =
             new FeedFetch(base -> KitHttp.of(host, base), limit(c.maxMib()), host.log());
         FeedFetch.Result r = fetch.fetch(address, null, null, FeedSignIn.of(host, c.signIn()))) {
-      FeedParser.Parsed feed;
-      try (MemoryLease lease = host.memory().reserve(FeedParser.memoryFor(r.body()), MEMORY_WAIT)) {
-        feed = FeedParser.parse(r.body(), r.contentType());
-      }
+      // not closed here: the result is built from the parsed feed, so the memory stays counted
+      // until the handler returns, which gives it back
+      reserve(host, FeedParser.memoryFor(r.body()));
+      FeedParser.Parsed feed = FeedParser.parse(r.body(), r.contentType());
       ObjectNode out = feed.about(address.shown());
       ArrayNode items = out.putArray("items");
       for (FeedParser.Entry e : feed.entries()) {

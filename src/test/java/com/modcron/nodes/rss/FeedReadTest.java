@@ -390,4 +390,28 @@ class FeedReadTest {
     var in = new FeedIn().validate(new FeedIn.Config("http://example.org/feed", "login", 15, "from now", 1), null);
     assertThat(in).extracting(x -> x.field()).containsExactly("signIn");
   }
+
+  @com.modcron.node.NodeType(id = "feed-read-lease-test", name = "Feed Read", category = "rss")
+  public static class LeaseRead extends FeedRead {
+    @Override
+    com.modcron.node.MemoryLease reserve(com.modcron.node.NodeHost<?> host, long bytes)
+        throws com.modcron.node.NodeError {
+      return new CountingLease(super.reserve(host, bytes));
+    }
+  }
+
+  // guards working memory given back before the result was built from the parsed feed
+  @Test
+  void theFeedsMemoryIsLeftToTheHandlersEnd() {
+    site.feed.set(Site.rss(Site.item("One", null, "g1", "Mon, 01 Dec 2026 10:00:00 GMT")));
+    CountingLease.CLOSED.set(0);
+    try (com.modcron.testing.NodeHarness h =
+        com.modcron.testing.NodeHarness.of(LeaseRead.class)
+            .config(java.util.Map.of("url", site.url()))
+            .start()) {
+      h.send("{}");
+      h.next("out");
+      assertThat(CountingLease.CLOSED.get()).isZero();
+    }
+  }
 }

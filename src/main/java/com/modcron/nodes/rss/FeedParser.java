@@ -23,8 +23,6 @@ import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.Set;
 import org.jdom2.Element;
 import tools.jackson.databind.node.ArrayNode;
@@ -155,11 +153,6 @@ final class FeedParser {
     } catch (IOException e) {
       throw new NodeError("The feed could not be read: " + words(e), e);
     } catch (com.rometools.rome.io.FeedException e) {
-      Matcher tooMany = TOO_MANY_NAMESPACES.matcher(String.valueOf(e.getMessage()));
-      if (tooMany.find()) {
-        String limit = tooMany.group(1);
-        throw new MustChange("This feed declares more than " + limit + " XML namespaces; the node reads at most " + limit + ".", e);
-      }
       throw new NodeError("The address did not give an RSS, Atom or RSS 1.0 feed: " + words(e), e);
     } catch (IllegalArgumentException e) {
       throw new NodeError("The address did not give an RSS, Atom or RSS 1.0 feed: " + words(e), e);
@@ -168,9 +161,6 @@ final class FeedParser {
     }
     return of(feed);
   }
-
-  // ROME's own refusal tells the reader to edit its properties file, which a user of the node cannot do
-  private static final Pattern TOO_MANY_NAMESPACES = Pattern.compile("declares more than (\\d+) distinct namespaces");
 
   private static String words(Throwable e) {
     String m = e.getMessage();

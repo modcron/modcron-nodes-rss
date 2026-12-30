@@ -349,16 +349,17 @@ class FeedInTest {
     }
   }
 
+  // guards a feed the released nodes read: ROME 2.2.0 on its own refuses more than 100 namespaces
   @Test
-  void aFeedWithTooManyNamespacesAsksForAChange() {
+  void aFeedWithManyNamespacesIsStillRead() {
     StringBuilder declarations = new StringBuilder();
-    for (int i = 0; i < 101; i++) {
+    for (int i = 0; i < 150; i++) {
       declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
     }
-    site.feed.set(
-        Site.rss(Site.item("One", null, "g1", D1)).replaceFirst("<rss", "<rss" + declarations));
-    try (NodeHarness h = Rounds.started(site.in(Map.of()))) {
-      assertThat(stillTrying(h)).contains("needs a change by an operator").contains("XML namespaces");
+    site.feed.set(Site.rss(Site.item("One", null, "g1", D1)).replaceFirst("<rss", "<rss" + declarations));
+    try (NodeHarness h = Rounds.started(site.in(everything()))) {
+      assertThat(titles(h)).containsExactly("One");
+      assertThat(h.alarm()).isNull();
     }
   }
 

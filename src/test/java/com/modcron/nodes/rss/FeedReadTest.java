@@ -208,13 +208,16 @@ class FeedReadTest {
     assertThat(refused(Map.of())).contains("did not give an RSS, Atom or RSS 1.0 feed");
   }
 
+  // guards a feed the released nodes read: ROME 2.2.0 on its own refuses more than 100 namespaces
   @Test
-  void aFeedWithMoreNamespacesThanTheLimitIsRefusedInTheNodesWords() {
+  void aFeedWithManyNamespacesIsStillRead() {
     StringBuilder declarations = new StringBuilder();
-    for (int i = 0; i < 101; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
+    for (int i = 0; i < 150; i++) declarations.append(" xmlns:n").append(i).append("=\"urn:example:").append(i).append('"');
     site.feed.set(Site.rss(Site.item("One", "https://example.org/1", "g1", D1)).replaceFirst("<rss", "<rss" + declarations));
-    assertThat(refused(Map.of()))
-        .isEqualTo("This feed declares more than 100 XML namespaces; the node reads at most 100.");
+    try (NodeHarness h = site.read(Map.of()).start()) {
+      h.send("{}");
+      assertThat(h.next("out").payload().path("feed").path("itemsInFeed").asInt()).isEqualTo(1);
+    }
   }
 
   @Test

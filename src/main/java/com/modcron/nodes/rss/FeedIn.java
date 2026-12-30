@@ -44,8 +44,8 @@ import tools.jackson.databind.node.ObjectNode;
             + " after failures the trigger waits longer, at most 1 minute when the site cannot be"
             + " reached, 5 minutes when a change is needed and 15 minutes when the site answers that"
             + " it cannot serve now, or the check interval if that is longer. Only a refused sign-in"
-            + " (401) stops it, after 5 tries in a row, so that a refused password is not tried for"
-            + " ever: reset the node once the sign-in is right. Triggered by hand, it looks at once."
+            + " (401) ends the polling: after 5 tries in a row the node stops polling and its"
+            + " alarm stays, so that a refused password is not tried for ever; reset the node once the sign-in is right. Triggered by hand, it looks at once."
             + " "
             + Help.ITEM
             + " The message's payload is the item with feed {title, link, description, format, url}."

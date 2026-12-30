@@ -29,7 +29,7 @@
     <!-- The plugin kit, shaded into the jar and relocated under the plugin's own package. -->
     <kit.version>0.1.0-SNAPSHOT</kit.version>
     <!-- The plugin kit commit shaded into the jar: the jar's manifest names it. -->
-    <modcron.kit.commit>9c0c1a840aaa19de5e2975f31869c77edd9be013</modcron.kit.commit>
+    <modcron.kit.commit>c09b770718ad8e4333a8979d55b036589e8d5095</modcron.kit.commit>
     <rome.version>2.2.0</rome.version>
     <slf4j.version>2.0.20</slf4j.version>
     <jackson.version>3.3.1</jackson.version>

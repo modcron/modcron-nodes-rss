@@ -363,17 +363,54 @@ class FeedInTest {
     }
   }
 
+  /** A feed that lets only this password in. */
+  private void privateFeed(String password) {
+    String basic = "Basic " + java.util.Base64.getEncoder().encodeToString(("ada:" + password).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    site.fake.on("GET", "/p.xml", s -> basic.equals(s.header("Authorization"))
+        ? com.modcron.kit.testing.FakeService.Answer.status(200, Site.rss(Site.item("One", null, "g1", D1))).header("Content-Type", "application/rss+xml")
+        : com.modcron.kit.testing.FakeService.Answer.status(401, "no"));
+  }
+
+  private static FeedSignIn ada(String password) {
+    return new FeedSignIn("ada", password, null, null, null);
+  }
+
+  // guards a stopped trigger that stays stopped after the password was put right, or sends the old one again
   @Test
-  void aRefusedSignInIsNotTriedForEver() {
-    site.fake.on("GET", "/p.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(401, "no"));
-    try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/p.xml")))) {
+  void aRefusedSignInStopsAndACorrectedOneIsTriedByItself() {
+    privateFeed("right");
+    Map<String, Object> config = new java.util.HashMap<>(everything());
+    config.put("url", site.fake.base() + "/p.xml");
+    config.put("signIn", "s");
+    config.put("pollMinutes", 1);
+    NodeHarness.Builder b = site.in(config).service("s", ada("wrong"));
+    try (NodeHarness h = Rounds.started(b)) {
       for (int i = 0; i < 20; i++) {
         Rounds.advance(h, Duration.ofMinutes(20));
       }
       assertThat(site.fake.seen("GET", "/p.xml")).hasSize(5);
-      String alarm = h.alarm().text();
-      assertThat(alarm).contains("Polling has stopped").contains("reset the node");
-      assertThat(alarm.indexOf("reset the node")).isLessThan(180);
+      assertThat(h.alarm().text()).contains("refused the sign-in 5 times");
+      b.service("s", ada("right"));
+      Rounds.advance(h, Duration.ofMinutes(1));
+      Rounds.until(() -> h.received("out").size() == 1);
+      Rounds.quiet();
+      assertThat(site.fake.seen("GET", "/p.xml")).hasSize(6);
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  // guards a trigger that stops where 0.1.0 went on for ever
+  @Test
+  void atTheDefaultIntervalARefusedSignInIsStillTried() {
+    privateFeed("right");
+    try (NodeHarness h =
+        Rounds.started(
+            site.in(Map.of("url", site.fake.base() + "/p.xml", "signIn", "s")).service("s", ada("wrong")))) {
+      for (int i = 0; i < 20; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(site.fake.seen("GET", "/p.xml").size()).isGreaterThan(6);
+      assertThat(h.alarm().text()).contains("still being refused");
     }
   }
 }

@@ -50,6 +50,7 @@ class PollerMatrixTest {
             })
             .itemId(m -> m.payload().path("id").asString())
             .interval(Duration.ofMinutes(15))
+            .noSignIn()
             .run();
     Files.createDirectories(Path.of("target"));
     Files.writeString(Path.of("target", "poller-matrix-feed-in.txt"), PollerMatrix.table(rows));

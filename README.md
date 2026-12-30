@@ -27,7 +27,7 @@ One Modcron message per new item, oldest first, each once. It looks at the feed 
 
 **New items.** An item is told from the others by its **guid** (Atom: `id`), else its **link**, else a short name made from its title, date, summary and content. It is sent the first time its key is not in what the node has seen. An item that changes later (same key) is **not** sent again ([why](docs/adr/0001-an-item-is-new-by-its-key-alone.md)). The place is saved only after the items were sent, and survives restarts and upgrades. Each look sends the feed's `ETag` and `Last-Modified` back, so an unchanged feed costs a 304 and nothing more.
 
-**Trouble.** A feed that cannot be reached (no connection, 429, 5xx) raises the node's alarm and is tried again after a growing wait. A feed that is gone (404), refused (401, 403), not a feed, or too large fails the trigger after 5 looks in a row, with the reason in words.
+**Trouble.** Feed In keeps trying, with the node's alarm on, when a feed cannot be reached, is gone (404) or refused (403), is not a feed, or is too large; it goes on by itself once the cause is gone. Only a refused sign-in (401) stops it, after 5 tries in a row; reset the node once the sign-in is right.
 
 **The message.** The payload is the item, with the feed it came from:
 

@@ -51,7 +51,7 @@ public record FeedSignIn(
     }
     FeedSignIn s = host.service(name, FeedSignIn.class);
     if (s == null) {
-      throw new NodeError("There is no Feed sign-in service named '" + name + "'");
+      throw new MustChange("There is no Feed sign-in service named '" + name + "'");
     }
     s.check();
     return s;
@@ -63,13 +63,13 @@ public record FeedSignIn(
     boolean bearer = !Support.blank(token);
     boolean query = !Support.blank(queryName) || !Support.blank(queryValue);
     if (basic && (Support.blank(user) || Support.blank(password))) {
-      throw new NodeError("The Feed sign-in service has a user name or a password but not both");
+      throw new MustChange("The Feed sign-in service has a user name or a password but not both");
     }
     if (query && (Support.blank(queryName) || Support.blank(queryValue))) {
-      throw new NodeError("The Feed sign-in service has a query parameter name or value but not both");
+      throw new MustChange("The Feed sign-in service has a query parameter name or value but not both");
     }
     if (basic && bearer) {
-      throw new NodeError("The Feed sign-in service has both a password and a bearer token: use one");
+      throw new MustChange("The Feed sign-in service has both a password and a bearer token: use one");
     }
   }
 

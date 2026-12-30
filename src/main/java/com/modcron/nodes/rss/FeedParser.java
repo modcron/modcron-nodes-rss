@@ -54,7 +54,7 @@ final class FeedParser {
   static long memoryFor(byte[] body) throws NodeError {
     long items = countItems(body);
     if (items > MAX_LISTED) {
-      throw new NodeError(
+      throw new MustChange(
           "The feed lists " + Support.count(items, "item") + ": a feed of more than " + MAX_LISTED
               + " items is not read, as reading it would hold too much of the server's memory");
     }

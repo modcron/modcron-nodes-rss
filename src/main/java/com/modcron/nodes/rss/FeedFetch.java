@@ -114,20 +114,20 @@ final class FeedFetch implements AutoCloseable {
         String location = a.header("location");
         a.close();
         if (Support.blank(location)) {
-          throw new NodeError(at.host() + " answered " + status + " (a redirect) with no Location");
+          throw new MustChange(at.host() + " answered " + status + " (a redirect) with no Location");
         }
         if (hop >= MAX_REDIRECTS) {
-          throw new NodeError(
+          throw new MustChange(
               "The feed moved more than " + MAX_REDIRECTS + " times: its address leads in a circle or"
                   + " a long chain; use the address it ends at");
         }
         FeedAddress to = at.resolve(location);
         if (to == null) {
-          throw new NodeError(
+          throw new MustChange(
               at.host() + " redirected to something that is not an http or https address");
         }
         if (at.https() && !to.https()) {
-          throw new NodeError(
+          throw new MustChange(
               at.host() + " redirected from https to http (" + to.shown() + "): not followed");
         }
         if (status == 301 || status == 308) {
@@ -161,7 +161,7 @@ final class FeedFetch implements AutoCloseable {
       for (int n; (n = in.read(buf)) > 0; ) {
         total += n;
         if (total > maxBytes) {
-          throw new NodeError(
+          throw new MustChange(
               "The feed is larger than " + Support.mib(maxBytes) + " once unzipped: it is not read");
         }
         out.write(buf, 0, n);

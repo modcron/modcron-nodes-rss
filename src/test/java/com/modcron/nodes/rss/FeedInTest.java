@@ -13,6 +13,8 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 
 class FeedInTest {
@@ -282,16 +284,61 @@ class FeedInTest {
     }
   }
 
+  // the next tests guard: a trigger that stopped after five failures, or called a setting that
+  // cannot be used an outage
+
+  /** Looks well past five failures and returns the alarm that stands. */
+  private static String stillTrying(NodeHarness h) {
+    for (int i = 0; i < 8; i++) {
+      Rounds.advance(h, Duration.ofMinutes(20));
+    }
+    assertThat(h.report().crashes()).isZero();
+    assertThat(h.alarm()).isNotNull();
+    return h.alarm().text();
+  }
+
   @Test
-  void redirectsThatNeverEndFailTheTriggerInWordsAfterFiveLooks() {
+  void redirectsThatNeverEndAskForAnotherAddressAndNeverStopTheTrigger() {
     site.fake.on("GET", "/a.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(302, "").header("Location", "/b.xml"));
     site.fake.on("GET", "/b.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(302, "").header("Location", "/a.xml"));
     try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/a.xml")))) {
-      for (int i = 0; i < 6; i++) {
-        look(h);
+      assertThat(stillTrying(h)).contains("needs a change by an operator").contains("moved more than 5 times");
+      assertThat(site.fake.seen("GET", "/a.xml").size()).isLessThanOrEqualTo(36); // 9 looks
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({"gone, 404", "not allowed, 403"})
+  void aFeedThatIsRefusedIsTriedUntilItIsBack(String row, int status) {
+    site.fake.on("GET", "/x.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(status, "no"));
+    try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/x.xml", "firstLook", "everything")))) {
+      assertThat(stillTrying(h)).contains("needs a change by an operator").contains(Integer.toString(status));
+      site.fake.on("GET", "/x.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(200, Site.rss(Site.item("Back", null, "g1", D1))));
+      Rounds.advance(h, Duration.ofMinutes(20));
+      assertThat(titles(h)).containsExactly("Back");
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  @Test
+  void aRedirectThatSaysNowhereAsksForAChange() {
+    site.fake.on("GET", "/n.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(302, ""));
+    try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/n.xml")))) {
+      assertThat(stillTrying(h)).contains("needs a change by an operator").contains("no Location");
+    }
+  }
+
+  @Test
+  void aRefusedSignInIsNotTriedForEver() {
+    site.fake.on("GET", "/p.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(401, "no"));
+    try (NodeHarness h = Rounds.started(site.in(Map.of("url", site.fake.base() + "/p.xml")))) {
+      for (int i = 0; i < 20; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
       }
-      assertThat(h.log()).anyMatch(l -> l.contains("moved more than 5 times"));
-      assertThat(site.fake.seen("GET", "/a.xml").size()).isLessThan(40);
+      assertThat(site.fake.seen("GET", "/p.xml")).hasSize(5);
+      String alarm = h.alarm().text();
+      assertThat(alarm).contains("Polling has stopped").contains("reset the node");
+      assertThat(alarm.indexOf("reset the node")).isLessThan(180);
     }
   }
 }

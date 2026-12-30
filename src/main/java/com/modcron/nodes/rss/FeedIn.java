@@ -38,9 +38,14 @@ import tools.jackson.databind.node.ObjectNode;
             + " upgrades. Each look asks the server whether the feed changed (ETag, Last-Modified)"
             + " so an unchanged feed costs next to nothing. Anyone who can write to the feed's site"
             + " can write the items: do not let a flow act on their text without checking it. A"
-            + " trigger has no error output: a feed that cannot be reached raises the node's alarm"
-            + " and is tried again after a growing wait; a feed that is not one, or is gone (404),"
-            + " fails the trigger after 5 looks in a row. Triggered by hand, it looks at once."
+            + " trigger has no error output: a feed that cannot be reached, is gone (404), is refused (403),"
+            + " is not a feed or is too large raises the node's alarm, and the trigger keeps trying and"
+            + " goes on by itself once the cause is gone. A look is never more often than Check every;"
+            + " after failures the trigger waits longer, at most 1 minute when the site cannot be"
+            + " reached, 5 minutes when a change is needed and 15 minutes when the site answers that"
+            + " it cannot serve now, or the check interval if that is longer. Only a refused sign-in"
+            + " (401) stops it, after 5 tries in a row, so that a refused password is not tried for"
+            + " ever: reset the node once the sign-in is right. Triggered by hand, it looks at once."
             + " "
             + Help.ITEM
             + " The message's payload is the item with feed {title, link, description, format, url}."
@@ -147,6 +152,11 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
   }
 
   @Override
+  protected Trouble trouble(Throwable e) {
+    return e instanceof MustChange ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);
+  }
+
+  @Override
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();
@@ -154,7 +164,7 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
     try {
       address = FeedAddress.parse(c.url());
     } catch (IllegalArgumentException e) {
-      throw new com.modcron.node.NodeError(e.getMessage());
+      throw new MustChange(e.getMessage());
     }
     String id = address.id();
     JsonNode saved = poll.firstRun() ? null : poll.place();

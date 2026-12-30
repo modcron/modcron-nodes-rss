@@ -138,10 +138,17 @@ public class FeedIn extends PollingTrigger<FeedIn.Config> {
     return "The feed";
   }
 
-  /** The sign-in as it is now, which is what the next poll signs in with; null with none chosen. */
+  /** What a node with no Feed sign-in chosen signs in with: nothing, which the kit can still compare. */
+  private record NoSignIn() {}
+
+  /**
+   * The sign-in as it is now, which is what the next poll signs in with. Never null: the kit says
+   * {@link #refusedAdvice} only for a trigger that returns something here.
+   */
   @Override
   protected Record signsInWith(TriggerHost<Config> host) throws Exception {
-    return FeedSignIn.of(host, host.config().signIn());
+    FeedSignIn signIn = FeedSignIn.of(host, host.config().signIn());
+    return signIn == null ? new NoSignIn() : signIn;
   }
 
   @Override

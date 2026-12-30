@@ -399,6 +399,23 @@ class FeedInTest {
     }
   }
 
+  // guards an alarm that asks to sign in again a service that the node does not have
+  @Test
+  void aRefusedFeedWithNoSignInChosenSaysToChooseOne() {
+    site.fake.on("GET", "/p.xml", s -> com.modcron.kit.testing.FakeService.Answer.status(401, "no"));
+    Map<String, Object> config = Map.of("url", site.fake.base() + "/p.xml", "pollMinutes", 1);
+    try (NodeHarness h = Rounds.started(site.in(config))) {
+      assertThat(h.awaitAlarm().text()).startsWith("The feed refused the sign-in. Choose a Feed sign-in");
+      for (int i = 0; i < 20; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(site.fake.seen("GET", "/p.xml")).hasSize(5);
+      String alarm = h.alarm().text();
+      assertThat(alarm).startsWith("The feed refused the sign-in 5 times. Choose a Feed sign-in");
+      assertThat(alarm.indexOf("reset the node")).isBetween(0, 180);
+    }
+  }
+
   // guards a trigger that stops where 0.1.0 went on for ever
   @Test
   void atTheDefaultIntervalARefusedSignInIsStillTried() {

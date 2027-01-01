@@ -55,7 +55,7 @@ final class Site implements AutoCloseable {
     fake.close();
   }
 
-  // ---------------------------------------------------------------- feeds
+  // feeds
 
   /** An RSS 2.0 item. */
   static String item(String title, String link, String guid, String pubDate) {
@@ -105,7 +105,7 @@ final class Site implements AutoCloseable {
     return b.append("</rdf:RDF>").toString();
   }
 
-  // ---------------------------------------------------------------- harnesses
+  // harnesses
 
   /** Feed In for tests: its calls do not wait in real time. */
   @NodeType(id = "feed-in-test", name = "Feed In", category = "rss")

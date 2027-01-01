@@ -18,7 +18,7 @@ import java.util.Map;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: in a real engine with working memory sized as a server sizes it ({@link SmallServer}),
  * three at once: two Feed Ins, each reading a feed of 1,000 items at the default largest size (1
  * MiB), looking again every minute as a server too busy to read one does, and a Feed Read asked to read a feed at the largest size that can be set (10 MiB). Each must
